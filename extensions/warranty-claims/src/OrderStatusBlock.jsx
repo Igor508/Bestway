@@ -552,7 +552,7 @@ function WarrantyClaimsPage() {
                                       </BlockStack>
 
                                       {/* Action Buttons */}
-                                      <InlineStack spacing="base" inlineAlignment="end">
+                                      {/* <InlineStack spacing="base" inlineAlignment="end">
                                         {isEditMode ? (
                                           <>
                                             <Button kind="secondary" onPress={() => setIsEditMode(false)}>
@@ -571,7 +571,7 @@ function WarrantyClaimsPage() {
                                             Edit
                                           </Button>
                                         )}
-                                      </InlineStack>
+                                      </InlineStack> */}
                                     </>
                                   ) : (
                                     <TextBlock>Click to load details</TextBlock>
