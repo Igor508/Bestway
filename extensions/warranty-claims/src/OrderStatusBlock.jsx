@@ -212,9 +212,6 @@ function WarrantyClaimsPage() {
           query: `query {
             customer {
               id
-              metafield(key: "magento_customer_id", namespace: "custom") {
-                value
-              }
             }
           }`
         };
@@ -229,8 +226,10 @@ function WarrantyClaimsPage() {
         );
 
         const { data } = await result.json();
-        if (data?.customer?.metafield?.value) {
-          await fetchClaims(data.customer.metafield.value);
+        if (data?.customer?.id) {
+          // Extract numeric ID from GID format: gid://shopify/Customer/7569325293602
+          const customerId = data.customer.id.split('/').pop();
+          await fetchClaims(customerId);
         }
       } catch (err) {
         console.error('Error fetching customer data:', err);

@@ -8,7 +8,8 @@ import {
   InlineStack,
   InlineLayout,
   View,
-  Modal,  
+  Modal,
+  ScrollView,
   useAuthenticatedAccountCustomer,
 } from "@shopify/ui-extensions-react/customer-account";
 import { useEffect, useState } from "react";
@@ -36,9 +37,6 @@ function RegisteredProductsPage() {
         query: `query {
           customer {
             id
-            metafield(key: "magento_customer_id", namespace: "custom") {
-              value
-            }
           }
         }`,
       };
@@ -53,6 +51,16 @@ function RegisteredProductsPage() {
       );
       const { data } = await result.json();
       console.log('data', data);
+      
+      if (!data?.customer?.id) {
+        console.error('Customer ID not found');
+        setLoading(false);
+        return;
+      }
+
+      // Extract numeric ID from GID format: gid://shopify/Customer/7569325293602
+      const customerId = data.customer.id.split('/').pop();
+
       try {
         setLoading(true);
         const response = await fetch('https://bestway-bc-app.gadget.app/getRegisteredProducts', {
@@ -62,14 +70,14 @@ function RegisteredProductsPage() {
               'Accept': 'application/json'
           },
           body: JSON.stringify({
-              customerId: data.customer.metafield.value
+              customerId: customerId
           })
         });
 
         const apiData = await response.json();
         const values = JSON.parse(apiData?.data?.value);
         console.log('values', values);
-        setProducts(values.serviceitemlist);
+        setProducts(values?.ServiceItemList || []);
       } catch (error) {
         console.error('Error fetching products:', error);
         setProducts([]);
@@ -82,10 +90,10 @@ function RegisteredProductsPage() {
   }, []);
 
   // Calculate pagination
-  const totalPages = Math.ceil(products.length / itemsPerPage);
+  const totalPages = Math.ceil((products?.length || 0) / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentProducts = products.slice(startIndex, endIndex);
+  const currentProducts = (products || []).slice(startIndex, endIndex);
 
   // Format date for display
   const formatDate = (dateString) => {
@@ -142,40 +150,46 @@ function RegisteredProductsPage() {
 
   return (
     <Page title="Registration Table">
-      {/* Summary Section */}
-      <View background="base">
-        <BlockStack spacing="loose">
-          {/* Table Header */}
-          <BlockStack spacing="tight">
-            
-            <InlineLayout spacing="loose" blockAlignment="center" columns={['20%', '35%', '20%', '15%', '10%']}>
-              <TextBlock tone="subdued" appearance="heading">Registration Number</TextBlock>
-              <TextBlock tone="subdued" appearance="heading">Product Description</TextBlock>
-              <TextBlock tone="subdued" appearance="heading">Serial Number</TextBlock>
-              <TextBlock tone="subdued" appearance="heading">Date of Purchase</TextBlock>
-              <TextBlock tone="subdued" appearance="heading">Action</TextBlock>
-            </InlineLayout>
-            
-          </BlockStack>
+      {/* Table Container with background */}
+      <ScrollView background="subdued" maxInlineSize='100%' direction="inline">
+        <View background="subdued">
+          <BlockStack spacing="base">
+            <View minInlineSize={900}>
+              <BlockStack spacing="none">
+                {/* Table Header */}
+                <View background="base" padding="base" border="base">
+                  <InlineLayout spacing="loose" blockAlignment="center">
+                    <TextBlock emphasis="bold">Registration Number</TextBlock>
+                    <TextBlock emphasis="bold">Product Description</TextBlock>
+                    <TextBlock emphasis="bold">Serial Number</TextBlock>
+                    <TextBlock emphasis="bold">Date of Purchase</TextBlock>
+                    <TextBlock emphasis="bold">Action</TextBlock>
+                  </InlineLayout>
+                </View>
 
-          {/* Table Rows */}
-          <BlockStack spacing="tight">
-            {currentProducts.map((product, index) => (
-              <BlockStack key={index} spacing="tight">
-                
-                  <InlineLayout spacing="loose" blockAlignment="center" columns={['20%', '35%', '20%', '15%', '10%']}>
-                    <TextBlock>{product.no || 'N/A'}</TextBlock>
-                    <TextBlock>{product.description || 'N/A'}</TextBlock>
-                    <TextBlock>{product.serialNo || 'N/A'}</TextBlock>
-                    <TextBlock>{formatDate(product.warrantyEndingDateLabor)}</TextBlock>
-                    <Button kind="secondary" overlay={
+                {/* Table Rows */}
+                <BlockStack spacing="none">
+                  {currentProducts.map((product, index) => (
+                    <View 
+                      key={index} 
+                      background="base" 
+                      padding="base" 
+                      border="base"
+                    >
+                      <InlineLayout spacing="loose" blockAlignment="center">
+                        <TextBlock>{product.no || 'N/A'}</TextBlock>
+                        <TextBlock>{product.description || 'N/A'}</TextBlock>
+                        <TextBlock>{product.serialNo || 'N/A'}</TextBlock>
+                        <TextBlock>{formatDate(product.warrantyStartingDateParts)}</TextBlock>
+                        <TextBlock>
+                          <Button kind="secondary" overlay={
                       <Modal
                         id="detail-modal"
                         padding
                         title={`Product Registration - ${product.no || 'N/A'}`}
                       >
-                        
-                        <BlockStack spacing="loose">
+                        <ScrollView>
+                          <BlockStack spacing="loose">
                           {/* Product Description and Category Row */}
                           <InlineLayout columns={['50%', '50%']} spacing="loose">
                             <BlockStack spacing="tight">
@@ -219,13 +233,13 @@ function RegisteredProductsPage() {
                             <BlockStack spacing="tight">
                               <TextBlock tone="subdued" appearance="heading">Date of Purchase</TextBlock>
                               <View background="subdued" padding="base" cornerRadius="base">
-                                <TextBlock>{formatDate(product.warrantyEndingDateLabor)}</TextBlock>
+                                <TextBlock>{formatDate(product.warrantyStartingDateParts)}</TextBlock>
                               </View>
                             </BlockStack>
                           </InlineLayout>
 
                           {/* Proof of Purchase Section */}
-                          <BlockStack spacing="tight">
+                          {/* <BlockStack spacing="tight">
                             <TextBlock tone="subdued" appearance="heading">Uploaded Proof of Purchase</TextBlock>
                             <InlineLayout columns={['50%', '50%']} spacing="loose">
                               {product.proofOfPurchase ? (
@@ -243,47 +257,45 @@ function RegisteredProductsPage() {
                                 <TextBlock tone="subdued">No proof of purchase uploaded</TextBlock>
                               )}
                             </InlineLayout>
+                          </BlockStack> */}
                           </BlockStack>
-                        </BlockStack>
+                        </ScrollView>
                       </Modal>
                     }>View</Button>
-                  </InlineLayout>
-                
-                {index < currentProducts.length - 1 && (
-                  <BlockStack spacing="tight">
-                  </BlockStack>
-                )}
+                        </TextBlock>
+                      </InlineLayout>
+                    </View>
+                  ))}
+                </BlockStack>
               </BlockStack>
-            ))}
+            </View>
+            {/* Pagination Controls */}
+            {/* <View background="base" padding="base" cornerRadius="small" border="base">
+              <InlineStack inlineAlignment="center" blockAlignment="center" spacing="loose">
+                <Button
+                  kind="secondary"
+                  onPress={goToPreviousPage}
+                  disabled={currentPage === 1}
+                >
+                  Previous Page
+                </Button>
+                
+                <TextBlock>
+                  Showing {startIndex + 1}-{Math.min(endIndex, products.length)} of {products.length} entries
+                </TextBlock>
+                
+                <Button
+                  kind="secondary"
+                  onPress={goToNextPage}
+                  disabled={currentPage === totalPages}
+                >
+                  Next Page
+                </Button>
+              </InlineStack>
+            </View> */}
           </BlockStack>
-
-          {/* Pagination Controls */}
-          <BlockStack spacing="tight">
-            
-            <InlineStack inlineAlignment="center" blockAlignment="center" spacing="loose">
-              <Button
-                kind="secondary"
-                onPress={goToPreviousPage}
-                disabled={currentPage === 1}
-              >
-                Previous Page
-              </Button>
-              
-              <TextBlock>
-                Showing {startIndex + 1}-{Math.min(endIndex, products.length)} of {products.length} entries
-              </TextBlock>
-              
-              <Button
-                kind="secondary"
-                onPress={goToNextPage}
-                disabled={currentPage === totalPages}
-              >
-                Next Page
-              </Button>
-            </InlineStack>
-          </BlockStack>
-                 </BlockStack>
-       </View>
-     </Page>
-   );
- }
+        </View>
+      </ScrollView>
+    </Page>
+  );
+}
