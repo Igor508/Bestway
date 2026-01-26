@@ -15,9 +15,9 @@ import { useEffect, useState } from "react";
 
 // Constants
 const API_ENDPOINTS = {
-  GET_WARRANTY_CLAIMS: 'https://bestway-bc-app--development.gadget.app/getWarrantyClaims',
-  GET_CLAIM_DETAILS: 'https://bestway-bc-app--development.gadget.app/getWarrantyClaimDetails',
-  UPDATE_CLAIM_DETAILS: 'https://bestway-bc-app--development.gadget.app/updateWarrantyClaimDetails',
+  GET_WARRANTY_CLAIMS: 'https://bestway-bc-app.gadget.app/getWarrantyClaims',
+  GET_CLAIM_DETAILS: 'https://bestway-bc-app.gadget.app/getWarrantyClaimDetails',
+  UPDATE_CLAIM_DETAILS: 'https://bestway-bc-app.gadget.app/updateWarrantyClaimDetails',
 };
 
 const ITEMS_PER_PAGE = 10;
